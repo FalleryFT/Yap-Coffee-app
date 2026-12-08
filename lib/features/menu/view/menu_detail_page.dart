@@ -22,8 +22,8 @@ class MenuDetailPage extends StatelessWidget {
   String get _stockLabel {
     if (item.soldOut) return 'Habis';
     final stock = item.stock;
-    if (stock != null && stock <= 5) return 'Tersisa $stock';
-    return 'Tersedia';
+    if (stock == null) return 'Tersedia';
+    return 'Stok $stock';
   }
 
   @override

@@ -37,6 +37,8 @@ class _CartPageState extends State<CartPage> {
       initialSugar: item.sugar,
       initialAddonIds: item.addons.map((a) => a.id).toSet(),
       confirmLabel: 'Simpan Perubahan',
+      // Sisa stok untuk baris ini: stok dikurangi baris lain menu yang sama.
+      maxQuantity: item.remainingStock + item.quantity,
       onAddToCart: (coffeeItem, quantity, size, sugar, addons) {
         _cart.updateOptions(
           item,
@@ -109,8 +111,11 @@ class _CartPageState extends State<CartPage> {
                         separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           final item = items[index];
+                          final original = item.originalItem;
                           return CartItemCard(
                             item: item,
+                            canIncrease: original == null ||
+                                (_cart.remainingStockFor(original) ?? 1) > 0,
                             onUbahTapped: () => _onUbahTapped(item),
                             onQuantityChanged: (delta) =>
                                 _cart.updateQuantity(item, delta),

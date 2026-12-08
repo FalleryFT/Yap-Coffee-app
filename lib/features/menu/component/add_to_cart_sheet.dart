@@ -33,6 +33,9 @@ class AddToCartSheet extends StatefulWidget {
   final Set<int> initialAddonIds;
   final String confirmLabel;
 
+  /// Batas jumlah yang boleh dipilih; null = mengikuti stok menu.
+  final int? maxQuantity;
+
   const AddToCartSheet({
     super.key,
     required this.item,
@@ -42,6 +45,7 @@ class AddToCartSheet extends StatefulWidget {
     this.initialSugar,
     this.initialAddonIds = const {},
     this.confirmLabel = 'Masukan Keranjang',
+    this.maxQuantity,
   });
 
   static Future<void> show(
@@ -53,6 +57,7 @@ class AddToCartSheet extends StatefulWidget {
     SugarOption? initialSugar,
     Set<int> initialAddonIds = const {},
     String confirmLabel = 'Masukan Keranjang',
+    int? maxQuantity,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -70,6 +75,7 @@ class AddToCartSheet extends StatefulWidget {
           initialSugar: initialSugar,
           initialAddonIds: initialAddonIds,
           confirmLabel: confirmLabel,
+          maxQuantity: maxQuantity,
         ),
       ),
     );
@@ -80,7 +86,41 @@ class AddToCartSheet extends StatefulWidget {
 }
 
 class _AddToCartSheetState extends State<AddToCartSheet> {
+  /// Batas jumlah: yang terkecil antara stok menu dan [AddToCartSheet.maxQuantity].
+  int? get _stockCap {
+    final stock = widget.item.stock;
+    final limit = widget.maxQuantity;
+    if (stock == null) return limit;
+    if (limit == null) return stock;
+    return limit < stock ? limit : stock;
+  }
+
+  bool get _canIncrement {
+    final cap = _stockCap;
+    return cap == null || _quantity < cap;
+  }
+
   late int _quantity = widget.initialQuantity;
+
+  @override
+  void initState() {
+    super.initState();
+    final cap = _stockCap;
+    if (cap != null && _quantity > cap) {
+      _quantity = cap > 0 ? cap : 1;
+    }
+    // Stok habis tidak bisa dipesan sama sekali.
+    if (cap != null && cap <= 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        AppNotification.warning(
+          context,
+          '${widget.item.name} sedang habis.',
+        );
+        Navigator.of(context).pop();
+      });
+    }
+  }
   late SizeOption? _selectedSize = widget.initialSize == null
       ? widget.item.defaultSize
       : widget.item.sizeByLabel(widget.initialSize!.label);
@@ -117,6 +157,11 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
   }
 
   void _onAddPressed() {
+    final cap = _stockCap;
+    if (cap != null && _quantity > cap) {
+      AppNotification.warning(context, 'Stok tersisa $cap.');
+      return;
+    }
     widget.onAddToCart?.call(
       widget.item,
       _quantity,
@@ -191,10 +236,15 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
               variant: _variantSummary,
               totalPrice: _calculatedPrice,
               quantity: _quantity,
+              canIncrement: _canIncrement,
+              // Sisa stok yang masih boleh dipesan ditampilkan di popup, bukan di kartu menu.
+              stockNote: _stockCap == null ? '' : 'Stok tersedia: $_stockCap',
               onDecrement: () {
                 if (_quantity > 1) setState(() => _quantity--);
               },
-              onIncrement: () => setState(() => _quantity++),
+              onIncrement: () {
+                if (_canIncrement) setState(() => _quantity++);
+              },
             ),
             if (widget.item.hasSizeChoices) ...[
               const SizedBox(height: 22),
@@ -299,9 +349,19 @@ Future<void> openAddToCartSheet(BuildContext context, CoffeeItem item) async {
     AppNotification.warning(context, '${item.name} sedang habis.');
     return;
   }
+  // Sisa stok setelah dikurangi yang sudah ada di keranjang.
+  final remaining = CartViewModel.instance.remainingStockFor(item);
+  if (remaining != null && remaining <= 0) {
+    AppNotification.warning(
+      context,
+      'Stok ${item.name} sudah mencapai batas di keranjang.',
+    );
+    return;
+  }
   return AddToCartSheet.show(
     context,
     item: item,
+    maxQuantity: remaining,
     onAddToCart: (coffeeItem, quantity, size, sugar, addons) {
       CartViewModel.instance.addCoffeeItem(
         item: coffeeItem,

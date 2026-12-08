@@ -74,6 +74,21 @@ class CartViewModel extends ChangeNotifier {
 
   int get grandTotal => subtotal + tax + serviceFee;
 
+  /// Jumlah satu menu yang sudah ada di keranjang, untuk semua variannya.
+  int quantityInCart(CoffeeItem item) {
+    return _items
+        .where((it) => it.originalItem?.id == item.id)
+        .fold(0, (sum, it) => sum + it.quantity);
+  }
+
+  /// Sisa stok yang masih bisa ditambahkan ke keranjang; null bila stok tidak dibatasi.
+  int? remainingStockFor(CoffeeItem item) {
+    final stock = item.stock;
+    if (stock == null) return null;
+    final left = stock - quantityInCart(item);
+    return left > 0 ? left : 0;
+  }
+
   /// Triggered as soon as the '+' button in Home or Menu is pressed
   void triggerPlusPressed() {
     _hasPressedPlus = true;
@@ -87,6 +102,11 @@ class CartViewModel extends ChangeNotifier {
     SugarOption? sugar,
     List<MenuAddon> addons = const [],
   }) {
+    // Jumlah dibatasi sisa stok, termasuk yang sudah ada di keranjang.
+    final remaining = remainingStockFor(item);
+    final allowed = remaining == null ? quantity : (quantity < remaining ? quantity : remaining);
+    if (allowed <= 0) return;
+
     _hasPressedPlus = true;
     final chosenAddons = _sorted(addons);
     final variantText = variantFor(item, size, sugar, chosenAddons);
@@ -97,7 +117,7 @@ class CartViewModel extends ChangeNotifier {
     );
 
     if (existingIndex >= 0) {
-      _items[existingIndex].quantity += quantity;
+      _items[existingIndex].quantity += allowed;
     } else {
       _items.add(
         CartItem(
@@ -105,7 +125,7 @@ class CartViewModel extends ChangeNotifier {
           name: item.name,
           variant: variantText,
           price: unitPrice,
-          quantity: quantity,
+          quantity: allowed,
           imageAsset: item.imageAsset,
           originalItem: item,
           size: item.hasOptions ? size : null,
@@ -118,7 +138,15 @@ class CartViewModel extends ChangeNotifier {
   }
 
   void updateQuantity(CartItem item, int delta) {
-    item.quantity += delta;
+    var next = item.quantity + delta;
+    // Total semua varian menu ini tidak boleh melebihi stok yang tersedia.
+    final stock = item.stock;
+    final original = item.originalItem;
+    if (stock != null && original != null) {
+      final left = stock - (quantityInCart(original) - item.quantity);
+      if (next > left) next = left;
+    }
+    item.quantity = next;
     if (item.quantity <= 0) {
       _items.remove(item);
     }
@@ -137,6 +165,15 @@ class CartViewModel extends ChangeNotifier {
     final original = item.originalItem;
     if (original == null) return;
 
+    // Jumlah hasil ubah tetap dibatasi stok, dihitung tanpa baris ini sendiri.
+    var allowed = quantity;
+    final stock = original.stock;
+    if (stock != null) {
+      final left = stock - (quantityInCart(original) - item.quantity);
+      final cap = left < 1 ? 1 : left;
+      if (allowed > cap) allowed = cap;
+    }
+
     final chosenAddons = _sorted(addons);
     final variantText = variantFor(original, size, sugar, chosenAddons);
 
@@ -147,7 +184,7 @@ class CartViewModel extends ChangeNotifier {
           it.variant == variantText,
     );
     if (duplicate.isNotEmpty) {
-      duplicate.first.quantity += quantity;
+      duplicate.first.quantity += allowed;
       _items.remove(item);
       notifyListeners();
       return;
@@ -158,7 +195,7 @@ class CartViewModel extends ChangeNotifier {
     item.size = original.hasOptions ? size : null;
     item.sugar = original.hasOptions ? sugar : null;
     item.addons = chosenAddons;
-    item.quantity = quantity;
+    item.quantity = allowed;
     notifyListeners();
   }
 

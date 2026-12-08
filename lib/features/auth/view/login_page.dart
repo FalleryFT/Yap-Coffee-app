@@ -56,7 +56,6 @@ class _LoginPageState extends State<LoginPage> {
     return ListenableBuilder(
       listenable: _auth,
       builder: (context, _) => AuthScaffold(
-        backgroundImage: 'assets/images/login_bg.jpg',
         child: Form(
           key: _formKey,
           child: Column(

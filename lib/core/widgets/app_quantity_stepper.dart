@@ -13,11 +13,15 @@ class AppQuantityStepper extends StatelessWidget {
     this.width = 89,
     this.height = 31,
     this.iconSize = 14,
+    this.canIncrement = true,
   });
 
   final int quantity;
   final VoidCallback onDecrement;
   final VoidCallback onIncrement;
+
+  /// False saat jumlah sudah mencapai stok: tombol '+' diredupkan dan tidak menambah.
+  final bool canIncrement;
   final double width;
   final double height;
   final double iconSize;
@@ -55,7 +59,12 @@ class AppQuantityStepper extends StatelessWidget {
               ),
             ),
           ),
-          _StepperButton(icon: Icons.add, size: iconSize, onTap: onIncrement),
+          _StepperButton(
+            icon: Icons.add,
+            size: iconSize,
+            onTap: onIncrement,
+            enabled: canIncrement,
+          ),
         ],
       ),
     );
@@ -67,20 +76,26 @@ class _StepperButton extends StatelessWidget {
     required this.icon,
     required this.size,
     required this.onTap,
+    this.enabled = true,
   });
 
   final IconData icon;
   final double size;
   final VoidCallback onTap;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onTap,
+      onTap: enabled ? onTap : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Icon(icon, size: size, color: AppColors.espresso),
+        child: Icon(
+          icon,
+          size: size,
+          color: enabled ? AppColors.espresso : AppColors.espresso.withValues(alpha: 0.3),
+        ),
       ),
     );
   }

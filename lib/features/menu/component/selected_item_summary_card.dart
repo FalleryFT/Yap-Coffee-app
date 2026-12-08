@@ -17,6 +17,8 @@ class SelectedItemSummaryCard extends StatelessWidget {
     required this.quantity,
     required this.onDecrement,
     required this.onIncrement,
+    this.canIncrement = true,
+    this.stockNote = '',
   });
 
   final CoffeeItem item;
@@ -25,6 +27,12 @@ class SelectedItemSummaryCard extends StatelessWidget {
   final int quantity;
   final VoidCallback onDecrement;
   final VoidCallback onIncrement;
+
+  /// False saat jumlah sudah mencapai stok.
+  final bool canIncrement;
+
+  /// Teks sisa stok di bawah varian; kosong bila tidak perlu ditampilkan.
+  final String stockNote;
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +88,19 @@ class SelectedItemSummaryCard extends StatelessWidget {
                     color: AppColors.textMuted,
                   ),
                 ),
+                if (stockNote.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    stockNote,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF8A8076),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 // Harga mengecil lebih dulu; stepper tetap ukuran aslinya.
                 Row(
@@ -105,6 +126,7 @@ class SelectedItemSummaryCard extends StatelessWidget {
                       quantity: quantity,
                       onDecrement: onDecrement,
                       onIncrement: onIncrement,
+                      canIncrement: canIncrement,
                       width: 88,
                       height: 32,
                       iconSize: 15,
