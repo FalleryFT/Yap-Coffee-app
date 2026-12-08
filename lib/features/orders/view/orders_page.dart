@@ -22,6 +22,7 @@ class OrdersPage extends StatefulWidget {
 class _OrdersPageState extends State<OrdersPage> {
   final OrderViewModel _orders = OrderViewModel.instance;
   int _tabIndex = 0; // 0 = Pesanan Aktif, 1 = Riwayat
+  late final PageController _pageController = PageController();
 
   @override
   void initState() {
@@ -29,8 +30,25 @@ class _OrdersPageState extends State<OrdersPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _orders.load());
   }
 
-  List<OrderModel> get _visibleOrders =>
-      _tabIndex == 0 ? _orders.active : _orders.history;
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  /// Pilih tab dari tombol; halaman ikut bergeser.
+  void _selectTab(int index) {
+    if (index == _tabIndex) return;
+    setState(() => _tabIndex = index);
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  List<OrderModel> ordersFor(int tabIndex) =>
+      tabIndex == 0 ? _orders.active : _orders.history;
 
   void _open(OrderModel order) {
     // Pesanan yang belum dibayar dilanjutkan ke halaman pembayaran.
@@ -40,8 +58,8 @@ class _OrdersPageState extends State<OrdersPage> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
-  Widget _body() {
-    final orders = _visibleOrders;
+  Widget _body({required int tabIndex}) {
+    final orders = ordersFor(tabIndex);
 
     if (_orders.status == LoadStatus.error && orders.isEmpty) {
       return AppEmptyState(
@@ -69,7 +87,7 @@ class _OrdersPageState extends State<OrdersPage> {
                   height: 360,
                   child: AppEmptyState(
                     icon: Icons.receipt_long_outlined,
-                    title: _tabIndex == 0
+                    title: tabIndex == 0
                         ? 'Belum ada pesanan aktif'
                         : 'Belum ada riwayat',
                   ),
@@ -85,7 +103,7 @@ class _OrdersPageState extends State<OrdersPage> {
               separatorBuilder: (_, _) => const SizedBox(height: 16),
               itemBuilder: (context, index) {
                 final order = orders[index];
-                return _tabIndex == 0
+                return tabIndex == 0
                     ? ActiveOrderCard(order: order, onTap: () => _open(order))
                     : HistoryOrderCard(order: order);
               },
@@ -107,10 +125,22 @@ class _OrdersPageState extends State<OrdersPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 child: OrdersTabSwitcher(
                   selectedIndex: _tabIndex,
-                  onChanged: (index) => setState(() => _tabIndex = index),
+                  onChanged: _selectTab,
                 ),
               ),
-              Expanded(child: _body()),
+              // Geser ke kiri/kanan untuk berpindah antara Pesanan Aktif dan Riwayat.
+              Expanded(
+                child: PageView(
+                  controller: _pageController,
+                  onPageChanged: (index) {
+                    if (index != _tabIndex) setState(() => _tabIndex = index);
+                  },
+                  children: [
+                    _body(tabIndex: 0),
+                    _body(tabIndex: 1),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

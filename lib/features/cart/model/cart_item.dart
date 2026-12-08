@@ -32,6 +32,17 @@ class CartItem {
   /// Harga satuan (sudah termasuk ukuran dan tambahan) × jumlah.
   int get totalPrice => price * quantity;
 
+  /// Sisa stok menu ini dari server; null bila tidak diketahui.
+  int? get stock => originalItem?.stock;
+
+  /// Jumlah yang masih boleh ditambah: stok dikurangi jumlah di keranjang, minimal 0.
+  int get remainingStock {
+    final s = stock;
+    if (s == null) return 0;
+    final left = s - quantity;
+    return left > 0 ? left : 0;
+  }
+
   /// Foto unggahan admin, bila ada.
   String? get imageUrl => originalItem?.imageUrl;
 

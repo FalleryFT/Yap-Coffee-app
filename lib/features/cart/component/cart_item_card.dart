@@ -14,11 +14,15 @@ class CartItemCard extends StatelessWidget {
     required this.item,
     required this.onUbahTapped,
     required this.onQuantityChanged,
+    this.canIncrease = true,
   });
 
   final CartItem item;
   final VoidCallback onUbahTapped;
   final ValueChanged<int> onQuantityChanged;
+
+  /// False saat total menu ini di keranjang sudah mencapai stok.
+  final bool canIncrease;
 
   @override
   Widget build(BuildContext context) {
@@ -114,6 +118,7 @@ class CartItemCard extends StatelessWidget {
                         quantity: item.quantity,
                         onDecrement: () => onQuantityChanged(-1),
                         onIncrement: () => onQuantityChanged(1),
+                        canIncrement: canIncrease,
                       ),
                     ],
                   ),
