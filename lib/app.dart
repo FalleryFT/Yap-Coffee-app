@@ -5,6 +5,7 @@ import 'core/navigation/app_navigation.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/responsive.dart';
+import 'core/widgets/keyboard_dismisser.dart';
 import 'features/auth/view/forgot_password_page.dart';
 import 'features/auth/view/login_page.dart';
 import 'features/auth/view/new_password_page.dart';
@@ -68,13 +69,8 @@ class YapCoffeeApp extends StatelessWidget {
               child: MaxWidthBox(
                 maxWidth: AppLayout.maxContentWidth,
                 backgroundColor: AppColors.cream,
-                // Sentuh area kosong di halaman mana pun untuk menutup keyboard.
-                // Tombol, kolom teks, dan daftar yang bisa di-scroll tetap
-                // bekerja normal karena gesture anak selalu menang.
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-                  child: child,
+                child: KeyboardDismisser(
+                  child: child ?? const SizedBox.shrink(),
                 ),
               ),
             ),
