@@ -37,7 +37,11 @@ class ChatViewModel extends ChangeNotifier {
 
     try {
       final answer = await _repository.ask(text, history);
-      _messages.add(ChatMessage(role: ChatRole.bot, text: answer));
+      _messages.add(ChatMessage(
+        role: ChatRole.bot,
+        text: answer.text,
+        actions: answer.actions,
+      ));
     } on ApiException catch (e) {
       _messages.add(ChatMessage(
         role: ChatRole.bot,

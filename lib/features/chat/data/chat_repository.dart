@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../model/chat_action_parser.dart';
 import '../model/chat_message.dart';
 
 class ChatRepository {
@@ -10,7 +11,8 @@ class ChatRepository {
   final Dio _dio;
 
   /// Mengirim pertanyaan beserta maksimal 6 pesan terakhir sebagai riwayat.
-  Future<String> ask(String message, List<ChatMessage> history) async {
+  /// Hasilnya sudah dipisah menjadi teks dan daftar tombol.
+  Future<ChatAnswer> ask(String message, List<ChatMessage> history) async {
     final recent =
         history.length > 6 ? history.sublist(history.length - 6) : history;
 
@@ -34,7 +36,12 @@ class ChatRepository {
       if (answer is! String || answer.trim().isEmpty) {
         throw const ApiException('Jawaban asisten tidak valid.');
       }
-      return answer.trim();
+
+      final parsed = ChatActionParser.parse(answer);
+      if (parsed.text.isEmpty) {
+        throw const ApiException('Jawaban asisten tidak valid.');
+      }
+      return parsed;
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }

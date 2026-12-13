@@ -161,10 +161,16 @@ class _PaymentPageState extends State<PaymentPage> {
             child: Divider(height: 1, thickness: 1, color: AppColors.cardLine),
           ),
         ),
-        body: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-          child: _payment.paid ? _buildSuccess() : _buildPending(),
+        body: RefreshIndicator(
+          color: AppColors.espresso,
+          onRefresh: _payment.refresh,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+            child: _payment.paid ? _buildSuccess() : _buildPending(),
+          ),
         ),
       ),
     );
