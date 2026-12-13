@@ -42,6 +42,14 @@ class _HomeViewState extends State<HomeView> {
     );
   }
 
+  /// Tarik ke bawah untuk menyegarkan data Home sekaligus katalog menu.
+  Future<void> _refresh() async {
+    await Future.wait([
+      _home.load(force: true),
+      MenuViewModel.instance.load(force: true),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -59,104 +67,109 @@ class _HomeViewState extends State<HomeView> {
                 const HomeLogoAppBar(),
 
                 Expanded(
-                  child: CustomScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 8,
-                          ),
-                          child: HomeHeroCard(
-                            firstName: _home.firstName,
-                            instagram: _home.instagramHandle,
-                          ),
-                        ),
+                  child: RefreshIndicator(
+                    color: AppColors.espresso,
+                    onRefresh: _refresh,
+                    child: CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
                       ),
-
-                      if (readyOrder != null)
+                      slivers: [
                         SliverToBoxAdapter(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 20,
-                              vertical: 6,
+                              vertical: 8,
                             ),
-                            child: HomeActiveOrderCard(
-                              order: readyOrder,
+                            child: HomeHeroCard(
+                              firstName: _home.firstName,
+                              instagram: _home.instagramHandle,
+                            ),
+                          ),
+                        ),
+
+                        if (readyOrder != null)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 6,
+                              ),
+                              child: HomeActiveOrderCard(
+                                order: readyOrder,
                               onAmbilTapped: () => _openReadyOrder(readyOrder),
-                            ),
-                          ),
-                        ),
-
-                      SliverToBoxAdapter(
-                        child: AppFilterChips(
-                          categories: _home.categoryChips,
-                          selectedCategory: _home.selectedCategory,
-                          onCategorySelected: _home.selectCategory,
-                          inactiveColor: const Color(0xFFEBE6DF),
-                          inactiveBorderColor: const Color(0xFFD5CEBF),
-                          inactiveTextColor: const Color(0xFF3A2414),
-                        ),
-                      ),
-
-                      SliverToBoxAdapter(
-                        child: HomeSectionHeader(
-                          title: 'Menu Favorit Tetangga',
-                          onActionTapped: widget.onSeeAllTapped,
-                        ),
-                      ),
-
-                      if (_home.listStatus == LoadStatus.error)
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 24,
-                            ),
-                            child: Column(
-                              children: [
-                                Text(
-                                  _home.listError,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(color: AppColors.bark),
-                                ),
-                                TextButton(
-                                  onPressed: _home.retry,
-                                  child: const Text('Coba Lagi'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      else if (_home.listStatus != LoadStatus.ready)
-                        const SliverToBoxAdapter(
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(vertical: 32),
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                color: AppColors.espresso,
                               ),
                             ),
                           ),
+
+                        SliverToBoxAdapter(
+                          child: AppFilterChips(
+                            categories: _home.categoryChips,
+                            selectedCategory: _home.selectedCategory,
+                            onCategorySelected: _home.selectCategory,
+                            inactiveColor: const Color(0xFFEBE6DF),
+                            inactiveBorderColor: const Color(0xFFD5CEBF),
+                            inactiveTextColor: const Color(0xFF3A2414),
+                          ),
                         ),
 
-                      SliverPadding(
-                        padding: const EdgeInsets.only(
-                          left: 20,
-                          right: 20,
-                          bottom: 90,
-                        ),
-                        sliver: SliverGrid(
-                          // Sama seperti MenuGrid: kolom mengikuti lebar, bukan
-                          // dipaksa selalu dua.
-                          gridDelegate:
-                              const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 240,
-                            mainAxisExtent: 300,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 14,
+                        SliverToBoxAdapter(
+                          child: HomeSectionHeader(
+                            title: 'Menu Favorit Tetangga',
+                            onActionTapped: widget.onSeeAllTapped,
                           ),
+                        ),
+
+                        if (_home.listStatus == LoadStatus.error)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 24,
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    _home.listError,
+                                    textAlign: TextAlign.center,
+                                  style: const TextStyle(color: AppColors.bark),
+                                  ),
+                                  TextButton(
+                                    onPressed: _home.retry,
+                                    child: const Text('Coba Lagi'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        else if (_home.listStatus != LoadStatus.ready)
+                          const SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: 32),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.espresso,
+                                ),
+                              ),
+                            ),
+                          ),
+
+                        SliverPadding(
+                          padding: const EdgeInsets.only(
+                            left: 20,
+                            right: 20,
+                            bottom: 90,
+                          ),
+                          sliver: SliverGrid(
+                            // Sama seperti MenuGrid: kolom mengikuti lebar, bukan
+                            // dipaksa selalu dua.
+                            gridDelegate:
+                                const SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent: 240,
+                                  mainAxisExtent: 300,
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 14,
+                                ),
                           delegate: SliverChildBuilderDelegate(
                             (context, index) {
                               final item = items[index];
@@ -168,9 +181,10 @@ class _HomeViewState extends State<HomeView> {
                             },
                             childCount: items.length,
                           ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],

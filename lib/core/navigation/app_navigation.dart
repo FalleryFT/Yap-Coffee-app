@@ -14,4 +14,8 @@ class AppRoutes {
   static const String home = '/home';
   static const String menu = '/menu';
   static const String cart = '/cart';
+
+  /// Tab Orders dan Profile di MainShellPage (dipakai tombol dari chatbot).
+  static const String orders = '/orders';
+  static const String profile = '/profile';
 }

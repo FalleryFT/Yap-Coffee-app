@@ -36,6 +36,10 @@ class YapCoffeeApp extends StatelessWidget {
         page = const MainShellPage(initialIndex: 0);
       case AppRoutes.menu:
         page = const MainShellPage(initialIndex: 1);
+      case AppRoutes.orders:
+        page = const MainShellPage(initialIndex: 2);
+      case AppRoutes.profile:
+        page = const MainShellPage(initialIndex: 3);
       case AppRoutes.cart:
         page = const CartPage();
       default:

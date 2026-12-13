@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../component/chat_action_runner.dart';
 import '../component/chat_avatar.dart';
 import '../component/chat_bubble.dart';
 import '../component/chat_input_bar.dart';
@@ -92,6 +93,9 @@ class _ChatPageState extends State<ChatPage> {
                       text: m.text,
                       isUser: m.role == ChatRole.user,
                       isError: m.isError,
+                      actions: m.actions,
+                      onActionTap: (action) =>
+                          ChatActionRunner.run(context, action),
                     );
                   },
                 ),

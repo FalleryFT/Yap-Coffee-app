@@ -135,34 +135,40 @@ class _CheckoutPageState extends State<CheckoutPage> {
             ),
           ),
         ),
-        body: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _scheduleSection(),
-              const SizedBox(height: 16),
-              CheckoutOrderCard(
-                items: _checkout.items,
-                onQuantityChanged: _checkout.updateQuantity,
-                onAddMore: () => Navigator.of(context).pop(),
-              ),
-              const SizedBox(height: 16),
-              // Rincian ini perkiraan; total resmi dihitung server saat pesanan dibuat.
-              OrderSummaryCard(
-                rows: [
-                  SummaryRow('Subtotal', rupiah(_checkout.subtotal)),
-                  SummaryRow('Pajak (11%)', rupiah(_checkout.tax)),
-                  SummaryRow('Biaya Layanan', rupiah(_checkout.serviceFee)),
-                ],
-                totalLabel: 'Total',
-                totalValue: rupiah(_checkout.grandTotal),
-                titleFontSize: 20,
-                labelFontSize: 14,
-                totalFontSize: 22,
-              ),
-            ],
+        body: RefreshIndicator(
+          color: AppColors.espresso,
+          onRefresh: _checkout.loadSchedules,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _scheduleSection(),
+                const SizedBox(height: 16),
+                CheckoutOrderCard(
+                  items: _checkout.items,
+                  onQuantityChanged: _checkout.updateQuantity,
+                  onAddMore: () => Navigator.of(context).pop(),
+                ),
+                const SizedBox(height: 16),
+                // Rincian ini perkiraan; total resmi dihitung server saat pesanan dibuat.
+                OrderSummaryCard(
+                  rows: [
+                    SummaryRow('Subtotal', rupiah(_checkout.subtotal)),
+                    SummaryRow('Pajak (11%)', rupiah(_checkout.tax)),
+                    SummaryRow('Biaya Layanan', rupiah(_checkout.serviceFee)),
+                  ],
+                  totalLabel: 'Total',
+                  totalValue: rupiah(_checkout.grandTotal),
+                  titleFontSize: 20,
+                  labelFontSize: 14,
+                  totalFontSize: 22,
+                ),
+              ],
+            ),
           ),
         ),
         bottomNavigationBar: Container(
